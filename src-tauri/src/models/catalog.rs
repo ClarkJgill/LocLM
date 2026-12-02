@@ -108,6 +108,32 @@ pub fn curated_catalog() -> Vec<CatalogModel> {
             sha256: "1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6".into(),
             description: "Classic 7B instruct — needs more RAM/VRAM than the 3B options.".into(),
         },
+        CatalogModel {
+            id: "qwen2.5-coder-3b-q4".into(),
+            name: "Qwen2.5 Coder 3B".into(),
+            family: "Qwen-Coder".into(),
+            params_b: 3.0,
+            quantization: "Q4_K_M".into(),
+            size_bytes: 1_929_903_360,
+            hf_repo: "bartowski/Qwen2.5-Coder-3B-Instruct-GGUF".into(),
+            hf_filename: "Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf".into(),
+            download_url: "https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf".into(),
+            sha256: "3da3afe6cf5c674ac195803ea0dd6fee7e1c228c2105c1ce8c66890d1d4ab460".into(),
+            description: "Local coding model for the agent. Fits more machines than the 7B.".into(),
+        },
+        CatalogModel {
+            id: "qwen2.5-coder-7b-q4".into(),
+            name: "Qwen2.5 Coder 7B".into(),
+            family: "Qwen-Coder".into(),
+            params_b: 7.0,
+            quantization: "Q4_K_M".into(),
+            size_bytes: 4_683_074_336,
+            hf_repo: "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF".into(),
+            hf_filename: "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf".into(),
+            download_url: "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf".into(),
+            sha256: "1664fccab734674a50763490a8c6931b70e3f2f8ec10031b54806d30e5f956b6".into(),
+            description: "Stronger local coding model for the agent. Needs a 7B-class machine.".into(),
+        },
     ]
 }
 

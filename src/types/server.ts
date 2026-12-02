@@ -12,5 +12,6 @@ export interface ServerStatus {
   baseUrl: string | null;
   binaryPath: string | null;
   modelPath: string | null;
+  contextLength: number | null;
   message: string;
 }

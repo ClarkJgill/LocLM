@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AgentPanel } from "./components/AgentPanel";
 import { ChatPanel } from "./components/ChatPanel";
 import { ConversationList } from "./components/ConversationList";
 import { ModelLibrary } from "./components/ModelLibrary";
@@ -11,6 +12,7 @@ import {
   deleteLocalModel,
   getHardwareInfo,
   getInferenceSettings,
+  getWorkspace,
   getModelsDir,
   getServerStatus,
   listConversations,
@@ -33,6 +35,7 @@ import type { HardwareInfo } from "./types/hardware";
 import type { DownloadProgress, ModelLibraryEntry } from "./types/models";
 import type { ServerStatus } from "./types/server";
 import type { InferenceSettings } from "./types/settings";
+import type { WorkspaceSession } from "./types/workspace";
 
 export default function App() {
   const [hw, setHw] = useState<HardwareInfo | null>(null);
@@ -59,10 +62,15 @@ export default function App() {
     null,
   );
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [mode, setMode] = useState<"chat" | "agent">("chat");
+  const [workspace, setWorkspace] = useState<WorkspaceSession | null>(null);
 
   /** After download of this id completes, auto-run it. */
   const pendingAutoRunRef = useRef<string | null>(null);
-  const runModelRef = useRef<(id: string) => Promise<void>>(async () => {});
+  const pendingRunContextRef = useRef<number | undefined>(undefined);
+  const runModelRef = useRef<
+    (id: string, contextLength?: number) => Promise<void>
+  >(async () => {});
 
   const recommended = useMemo(
     () => pickRecommendedModel(library),
@@ -100,12 +108,13 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [info, status, binary, conv, infSettings] = await Promise.all([
+        const [info, status, binary, conv, infSettings, ws] = await Promise.all([
           getHardwareInfo(),
           getServerStatus(),
           resolveLlamaBinary().catch(() => null),
           newConversation(null),
           getInferenceSettings(),
+          getWorkspace().catch(() => null),
         ]);
         if (cancelled) return;
         setHw(info);
@@ -113,6 +122,7 @@ export default function App() {
         setBinaryPath(binary);
         setConversation(conv);
         setSettings(infSettings);
+        setWorkspace(ws);
         await Promise.all([refreshLibrary(), refreshConversations()]);
         setError(null);
       } catch (e) {
@@ -144,6 +154,7 @@ export default function App() {
         setDlError(event.payload.message);
         if (pendingAutoRunRef.current === event.payload.modelId) {
           pendingAutoRunRef.current = null;
+          pendingRunContextRef.current = undefined;
         }
       }
       if (
@@ -151,9 +162,11 @@ export default function App() {
         pendingAutoRunRef.current === event.payload.modelId
       ) {
         const id = event.payload.modelId;
+        const contextLength = pendingRunContextRef.current;
         pendingAutoRunRef.current = null;
+        pendingRunContextRef.current = undefined;
         window.setTimeout(() => {
-          void runModelRef.current(id);
+          void runModelRef.current(id, contextLength);
         }, 150);
       }
     }).then((fn) => {
@@ -187,7 +200,7 @@ export default function App() {
   }, [server?.modelPath, library]);
 
   const runModelById = useCallback(
-    async (id: string) => {
+    async (id: string, contextLength?: number) => {
       if (!settings) return;
       // Prefer freshest library snapshot
       let entries = library;
@@ -208,7 +221,7 @@ export default function App() {
         const status = await startInferenceServer({
           modelPath: entry.localPath,
           gpuLayers: settings.gpuLayers,
-          contextLength: settings.contextLength,
+          contextLength: contextLength ?? settings.contextLength,
           threadCount: settings.threadCount,
         });
         setServer(status);
@@ -252,19 +265,21 @@ export default function App() {
   }, []);
 
   const onDownloadAndRun = useCallback(
-    async (id: string) => {
+    async (id: string, contextLength?: number) => {
       const entry = library.find((e) => e.model.id === id);
       if (entry?.downloaded) {
-        await runModelById(id);
+        await runModelById(id, contextLength);
         return;
       }
       pendingAutoRunRef.current = id;
+      pendingRunContextRef.current = contextLength;
       setDlError(null);
       setBusyId(id);
       try {
         await startModelDownload(id);
       } catch (e) {
         pendingAutoRunRef.current = null;
+        pendingRunContextRef.current = undefined;
         setBusyId(null);
         setDlError(e instanceof Error ? e.message : String(e));
       }
@@ -297,6 +312,7 @@ export default function App() {
       setDlError(null);
       if (pendingAutoRunRef.current === id) {
         pendingAutoRunRef.current = null;
+        pendingRunContextRef.current = undefined;
       }
       try {
         await cancelModelDownload(id);
@@ -476,6 +492,26 @@ export default function App() {
               llama-server
             </span>
           ) : null}
+          <div className="flex border border-border">
+            <button
+              type="button"
+              onClick={() => setMode("chat")}
+              className={`px-2 py-1 font-mono text-[10px] tracking-wider uppercase ${
+                mode === "chat" ? "text-signal" : "text-text-muted"
+              }`}
+            >
+              Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("agent")}
+              className={`border-l border-border px-2 py-1 font-mono text-[10px] tracking-wider uppercase ${
+                mode === "agent" ? "text-signal" : "text-text-muted"
+              }`}
+            >
+              Agent
+            </button>
+          </div>
           <button
             type="button"
             onClick={openSettings}
@@ -484,7 +520,7 @@ export default function App() {
           >
             Settings
           </button>
-          <span className="font-mono text-[10px] text-text-muted">v0.2.0</span>
+          <span className="font-mono text-[10px] text-text-muted">v0.3.0</span>
         </div>
       </header>
 
@@ -546,13 +582,15 @@ export default function App() {
           onUnload={() => void onUnload()}
         />
 
-        <ConversationList
-          conversations={conversations}
-          activeId={conversation?.id ?? null}
-          onSelect={(id) => void onSelectChat(id)}
-          onDelete={(id) => void onDeleteChat(id)}
-          onNew={() => void onNewChat()}
-        />
+        {mode === "chat" && (
+          <ConversationList
+            conversations={conversations}
+            activeId={conversation?.id ?? null}
+            onSelect={(id) => void onSelectChat(id)}
+            onDelete={(id) => void onDeleteChat(id)}
+            onNew={() => void onNewChat()}
+          />
+        )}
 
         {loading || !conversation || !settings ? (
           <main className="flex flex-1 items-center justify-center">
@@ -560,6 +598,20 @@ export default function App() {
               probing hardware…
             </p>
           </main>
+        ) : mode === "agent" ? (
+          <AgentPanel
+            workspace={workspace}
+            onWorkspaceChange={setWorkspace}
+            hw={hw}
+            server={server}
+            library={library}
+            activeModelId={activeModelId}
+            loadingModel={loadingModelId !== null}
+            onRun={(id, contextLength) => runModelById(id, contextLength)}
+            onDownloadAndRun={(id, contextLength) =>
+              onDownloadAndRun(id, contextLength)
+            }
+          />
         ) : (
           <ChatPanel
             conversation={conversation}

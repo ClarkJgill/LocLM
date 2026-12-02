@@ -11,7 +11,7 @@ Grab the latest **`LocLM-Setup.exe`** from [Releases](https://github.com/ClarkJg
 1. Run the installer  
 2. Open LocLM  
 3. Use **Download & run recommended model** (or pick one from the library)  
-4. Chat — returning users can **Resume last model** and reopen past conversations  
+4. Chat — or switch to **Agent**, choose a project folder, and attach a model  
 
 After models are downloaded, LocLM works fully offline (fonts are bundled). The only network use is Hugging Face model downloads.
 
@@ -29,6 +29,8 @@ To enable signing in CI, add certificate secrets and wire them into [`.github/wo
 - Download with progress, pause/resume, and SHA-256 verification  
 - Bundled [llama.cpp](https://github.com/ggml-org/llama.cpp) server (Vulkan) as a sidecar  
 - Streaming chat, stop generation, conversation list, restore last model  
+- **Agent mode:** pick a project folder, attach a local model at a longer context, and let it read and edit files in that folder  
+- Coding models in the library (Qwen2.5 Coder 3B and 7B)  
 - Live status strip (RAM / CPU / VRAM while a model is running)  
 - Clear load / fail messages (including sidecar stderr hints)  
 - Advanced settings: context, temperature, GPU layers, threads  

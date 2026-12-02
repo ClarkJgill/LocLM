@@ -31,6 +31,7 @@ pub struct ServerStatus {
     pub base_url: Option<String>,
     pub binary_path: Option<String>,
     pub model_path: Option<String>,
+    pub context_length: Option<u32>,
     pub message: String,
 }
 
@@ -43,6 +44,7 @@ impl Default for ServerStatus {
             base_url: None,
             binary_path: None,
             model_path: None,
+            context_length: None,
             message: "Server idle".into(),
         }
     }
@@ -99,8 +101,10 @@ impl InferenceServer {
         self.refresh_locked(&mut guard);
 
         // Switching models: if already running, stop first (no full app restart).
+        let requested_ctx = context_length.unwrap_or(4096);
         if guard.child.is_some() {
             let same = guard.status.model_path == model_path
+                && guard.status.context_length == Some(requested_ctx)
                 && matches!(
                     guard.status.phase,
                     ServerPhase::Ready | ServerPhase::Starting | ServerPhase::Unhealthy
@@ -144,11 +148,7 @@ impl InferenceServer {
                 .to_string(),
         );
 
-        if let Some(ctx) = context_length {
-            cmd.arg("--ctx-size").arg(ctx.to_string());
-        } else {
-            cmd.arg("--ctx-size").arg("4096");
-        }
+        cmd.arg("--ctx-size").arg(requested_ctx.to_string());
 
         if let Some(layers) = gpu_layers {
             cmd.arg("--n-gpu-layers").arg(layers.to_string());
@@ -207,6 +207,7 @@ impl InferenceServer {
             base_url: Some(base_url.clone()),
             binary_path: Some(binary.display().to_string()),
             model_path: model_path.clone(),
+            context_length: Some(requested_ctx),
             message: if model_path.is_some() {
                 "Loading model into memory…".into()
             } else {

@@ -55,6 +55,10 @@ pub struct RecommendedSettings {
     /// Suggested GGUF quantization label, e.g. "Q4_K_M".
     pub quantization: String,
     pub context_length: u32,
+    /// Context to use when a coding workspace is attached.
+    pub coding_context_length: u32,
+    /// Rough extra KV-cache memory for a 7B-class model at `coding_context_length`.
+    pub coding_kv_mb: u32,
     pub gpu_layers: u32,
     pub thread_count: usize,
     pub summary: String,
@@ -232,6 +236,16 @@ fn recommend(
     };
 
     let context_length = if usable_ram_mb >= 16_000 { 8192 } else { 4096 };
+    // Coding sessions need more room for file contents. KV cache grows with length.
+    let coding_context_length: u32 = if vram_mb >= 16_000 || usable_ram_mb >= 32_000 {
+        32_768
+    } else if vram_mb >= 8_000 || usable_ram_mb >= 16_000 {
+        16_384
+    } else {
+        8_192
+    };
+    // ~56 KB per token for a 7B model (K+V, fp16, Qwen-like).
+    let coding_kv_mb = ((coding_context_length as u64).saturating_mul(56) / 1024) as u32;
     let thread_count = physical_cores.max(1);
 
     let gpu_label = gpus
@@ -257,6 +271,8 @@ fn recommend(
         max_model_params_b: max_params_b,
         quantization: quantization.into(),
         context_length,
+        coding_context_length,
+        coding_kv_mb,
         gpu_layers,
         thread_count,
         summary,

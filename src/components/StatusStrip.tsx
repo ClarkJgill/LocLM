@@ -100,6 +100,11 @@ export function StatusStrip({ hw, hwReady, server }: StatusStripProps) {
         {server?.port != null ? (
           <span className="text-text-muted">:{server.port}</span>
         ) : null}
+        {server?.contextLength ? (
+          <span className="text-text-muted">
+            ctx {Math.round(server.contextLength / 1024)}k
+          </span>
+        ) : null}
       </div>
 
       <span className="text-border">│</span>

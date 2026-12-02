@@ -1,9 +1,11 @@
+mod agent;
 mod chat;
 mod hardware;
 mod inference;
 mod models;
 mod settings;
 
+use agent::{get_workspace, run_agent_tool, set_workspace};
 use chat::{
     delete_conversation, list_conversations, load_conversation, new_conversation,
     save_conversation,
@@ -36,6 +38,7 @@ fn get_live_metrics() -> LiveMetrics {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(InferenceServer::new())
         .manage(DownloadManager::new())
         .invoke_handler(tauri::generate_handler![
@@ -62,6 +65,9 @@ pub fn run() {
             get_inference_settings,
             save_inference_settings,
             reset_inference_settings,
+            get_workspace,
+            set_workspace,
+            run_agent_tool,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

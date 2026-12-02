@@ -113,6 +113,11 @@ export function ModelLibrary({
                       rec
                     </span>
                   ) : null}
+                  {model.id.includes("coder") ? (
+                    <span className="font-mono text-[9px] tracking-wider text-text-muted uppercase">
+                      code
+                    </span>
+                  ) : null}
                 </span>
                 <span className="font-mono text-[10px] text-text-muted">
                   {formatBytes(model.sizeBytes)}

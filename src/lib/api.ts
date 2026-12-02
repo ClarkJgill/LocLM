@@ -7,6 +7,7 @@ import type {
 } from "../types/models";
 import type { ServerStatus } from "../types/server";
 import type { InferenceSettings } from "../types/settings";
+import type { WorkspaceSession } from "../types/workspace";
 
 export function getHardwareInfo(): Promise<HardwareInfo> {
   return invoke<HardwareInfo>("get_hardware_info");
@@ -114,4 +115,14 @@ export function saveInferenceSettings(
 
 export function resetInferenceSettings(): Promise<InferenceSettings> {
   return invoke<InferenceSettings>("reset_inference_settings");
+}
+
+export function getWorkspace(): Promise<WorkspaceSession | null> {
+  return invoke<WorkspaceSession | null>("get_workspace");
+}
+
+export function setWorkspace(
+  workspace: WorkspaceSession,
+): Promise<WorkspaceSession> {
+  return invoke<WorkspaceSession>("set_workspace", { workspace });
 }

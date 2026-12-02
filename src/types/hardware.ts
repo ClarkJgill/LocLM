@@ -18,6 +18,8 @@ export interface RecommendedSettings {
   maxModelParamsB: number;
   quantization: string;
   contextLength: number;
+  codingContextLength: number;
+  codingKvMb: number;
   gpuLayers: number;
   threadCount: number;
   summary: string;
